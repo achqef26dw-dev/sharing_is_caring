@@ -1,0 +1,22 @@
+// MOSTRAR RESERVA
+    public void mostrarReserva(Pasajero p) {
+        System.out.println("\n====== RESERVA ======");
+        System.out.println("Código: " + COD);
+        System.out.println("Tren: " + tren.getIdTren());
+        System.out.println("Salida: " + salida.getEstacionIni());
+        System.out.println("Destino: " + llegada.getEstacionFin());
+        System.out.println("Fecha: " + tren.getFecha());
+        System.out.println("Hora de salida: " + horaSalida);
+        System.out.println("Hora de llegada: " + horaLlegada);System.out.println("Duración: " + (duracion / 60) + "h " + (duracion % 60) + "min");
+        System.out.println("Asientos:");
+        for (String a : asientos) {
+            System.out.print(a + " ");
+        }
+        System.out.println();
+        System.out.printf("Precio total: %.2f €%n", precio);
+        if (p.getViajesRealizados() > 0) {System.out.println("Viajes realizados: " + p.getViajesRealizados());
+            System.out.println("Dinero gastado: " +p.getDineroGastado() + " €");
+        } else {
+            System.out.println("Todavía no tienes ningún viaje realizado.");
+        }
+    }
