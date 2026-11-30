@@ -31,7 +31,7 @@ public class Train {
     // Checks whether the seat is free
     public boolean isSeatFree(String seat) {
         int[] pos = findSeat(seat); // gets the position of the seat to check
-        return pos != null && !occupied[pos[0]][pos[1]]; // true only if the seat exists and is not occupied
+        return !occupied[pos[0]][pos[1]]; // true only if the seat exists and is not occupied
     }
 
     // This one reserves the seats and marks them as occupied
