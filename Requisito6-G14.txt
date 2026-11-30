@@ -1,0 +1,107 @@
+public void modificarReserva(Pasajero pasajero, Tren buscador) {
+        if (reservasActuales == 0) {
+            System.out.println("Primero debes comprar un billete.");
+            return;
+        }
+
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Introduce tu codigo de reserva: ");
+        String codigoIntroducido = sc.next();
+
+        Reserva objetivo = buscarReservaPorCodigo(codigoIntroducido);
+        if (objetivo == null) {
+            System.err.println("Error: El codigo introducido no coincide con ninguna reserva.");
+            return;
+        }
+
+        objetivo.mostrarReserva(pasajero);
+
+        if (objetivo.isRealizado()) {
+            System.err.println("Error: Este viaje ya se ha realizado y no se puede modificar.");
+            return;
+        }
+
+        System.out.println("\nViendo la informacion de esta reserva, ¿deseas hacer algun cambio? (SI/NO): ");
+        String resp = sc.next();
+
+        if (resp.equalsIgnoreCase("SI")) {
+            System.out.println("¿Que apartado deseas modificar?");
+            System.out.println("1. Cambiar a otra fecha");
+            System.out.println("2. Cambiar a otra hora");
+            System.out.println("3. Cambiar asientos (Recargo del 5%)");
+            int opt = sc.nextInt();
+
+            switch (opt) {
+                case 1:
+                    System.out.print("Introduce la nueva fecha (YYYY-MM-DD): ");
+                    LocalDate nuevaFecha = LocalDate.parse(sc.next());
+
+                    if (!nuevaFecha.isBefore(LocalDate.now())) {
+                        List<Tren.Result> resultados = buscador.searchTrains(objetivo.salida, objetivo.llegada, nuevaFecha, null);
+                        if (!resultados.isEmpty()) {
+                            for (int i = 0; i < resultados.size(); i++) {
+                                Tren.Result r = resultados.get(i);
+                                System.out.println((i + 1) + ". Tren " + r.train.getId() + " | Sale: " + r.departs + " | Llega: " + r.arrives);
+                            }
+                            System.out.print("Elige el numero de tren: ");
+                            int eleccion = sc.nextInt() - 1;
+                            if (eleccion >= 0 && eleccion < resultados.size()) {
+                                Tren.Result sel = resultados.get(eleccion);
+                                objetivo.fechaViaje = nuevaFecha;
+                                objetivo.tren.setFecha(nuevaFecha);
+                                objetivo.horaSalida = sel.departs;
+                                objetivo.horaLlegada = sel.arrives;
+                                Duration d = Duration.between(objetivo.horaSalida, objetivo.horaLlegada);
+                                if (d.isNegative()) d = d.plusHours(24);
+                                objetivo.duracion = (int) d.toMinutes();
+                                System.out.println("Fecha y horario actualizados al dia " + nuevaFecha + ".");
+                            }
+                        } else {
+                            System.err.println("No hay trenes disponibles para esa fecha.");
+                        }
+                    } else {
+                        System.err.println("Error: No puedes elegir una fecha anterior a hoy.");
+                    }
+                    break;
+
+                case 2:
+                    System.out.print("Introduce la nueva hora deseada (HH:MM): ");
+                    LocalTime nuevaHora = LocalTime.parse(sc.next());
+
+                    List<Tren.Result> resultadosHora = buscador.searchTrains(objetivo.salida, objetivo.llegada, objetivo.fechaViaje, nuevaHora);
+                    if (!resultadosHora.isEmpty()) {
+                        for (int i = 0; i < resultadosHora.size(); i++) {
+                            Tren.Result r = resultadosHora.get(i);
+                            System.out.println((i + 1) + ". Tren " + r.train.getId() + " | Sale: " + r.departs + " | Llega: " + r.arrives);
+                        }
+                        System.out.print("Elige el numero del nuevo horario: ");
+                        int eleccionHora = sc.nextInt() - 1;
+                        if (eleccionHora >= 0 && eleccionHora < resultadosHora.size()) {
+                            Tren.Result selH = resultadosHora.get(eleccionHora);
+                            objetivo.horaSalida = selH.departs;
+                            objetivo.horaLlegada = selH.arrives;
+                            Duration d = Duration.between(objetivo.horaSalida, objetivo.horaLlegada);
+                            if (d.isNegative()) d = d.plusHours(24);
+                            objetivo.duracion = (int) d.toMinutes();
+                            System.out.println("Horario actualizado: Sale a las " + selH.departs + " y llega a las " + selH.arrives);
+                        }
+                    } else {
+                        System.err.println("No hay trenes cerca de esa hora.");
+                    }
+                    break;
+
+                case 3:
+                    double precioBaseAsiento = buscador.getPrecioTrayecto(objetivo.salida, objetivo.llegada);
+                    objetivo.cambiarAsiento(precioBaseAsiento);
+                    break;
+
+                default:
+                    System.err.println("Error: Opcion no valida.");
+                    break;
+            }
+        } else if (resp.equalsIgnoreCase("NO")) {
+            System.out.println("No se han realizado cambios en la reserva.");
+        } else {
+            System.err.println("Error: Debes responder SI o NO.");
+        }
+    }
