@@ -101,8 +101,8 @@ public class Train {
         return null;
     }
 
-    public static void searchRequest(RenfeSystem sys){
-        Scanner sc = new Scanner(System.in);
+    public static void searchRequest(){
+        RenfeSystem sys = new RenfeSystem();
         System.out.println("Insert the start station");
         String from = sc.next();
         System.out.println("Insert the final station");
