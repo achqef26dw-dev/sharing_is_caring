@@ -1,7 +1,8 @@
-package RequisitoUNO;
+package RequisitoDOSaSIETE;
 
 import RequisitoUNO.Trayecto;
 
+import java.util.Scanner;
 import java.util.SplittableRandom;
 
 public class CambioAsiento {
@@ -63,5 +64,26 @@ public class CambioAsiento {
         System.out.println("Se le ha cobrado un 5% mas el precio de su asiento, precio final: " + this.precio + "€");
         System.out.println();
         return this.precio;
+    }
+
+    public void menuRequisito () {
+        Scanner sc= new Scanner(System.in);
+        System.out.println("***********CAMBIAR ASIENTO***********");
+
+        System.out.println("Elije tu fila (0-3)");
+        int fila= sc.nextInt();
+
+        System.out.println("Elije tu columna (0-19)");
+        int columna= sc.nextInt();
+
+        boolean estaOcupado= estaOcupado(mapaAsientos(), fila, columna);
+        if (estaOcupado) {
+            System.out.println("Este asiento ya está ocupado");
+        }
+        else {
+            System.out.println("Asiento remplazado con éxito");
+            double precioObtenido= getPrecio();
+            cobroExtra(precioObtenido);
+        }
     }
 }
