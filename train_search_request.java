@@ -106,8 +106,16 @@ public class Train {
         return null;
     }
 
-    public static void searchRequest(){
-        RenfeSystem sys = new RenfeSystem();
+    public static void searchRequest(RenfeSystem sys){ //You need to create a RenfeSystem object
+
+        /*  First, you put RenfeSystem sys = new RenfeSystem(); ¡Use the code of RenfeSystem if you want, or erase it.!
+            Second, you create it using something like "createObjects(sys);" ¡its important to use sys!
+            Finally you set the option in the switch:
+            option 1:
+                searchRequest(sys);
+                break;
+        */
+
         System.out.println("Insert the start station");
         String from = sc.next();
         System.out.println("Insert the final station");
