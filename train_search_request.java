@@ -17,6 +17,11 @@ public class Train {
         this.train_route=train_route;
         this.departure_time=departure_time;
         this.travelDate= travelDate;
+        for (int i = 0; i < seats.length; i++) {
+            for (int j = 0; j < seats[i].length; j++) {
+                seats[i][j]= (i+1)+""+(char)('A'+j);
+            }
+        }
     }
 
     // A method that returns the position of the given seat
