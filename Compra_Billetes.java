@@ -1,115 +1,227 @@
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Scanner;
 
 public class Compra_Billetes {
 
-    private Trenes tren;
-    private boolean[][] asientos = new boolean[100][4]; ///asientos total del tren
+    private Tren tren;
+    private boolean[][] asientos; // false = libre, true = ocupado
     private String codigo;
+    private Reserva reserva;
 
-
-
-    public Compra_Billetes(Trenes tren) {
-        CodigoReserva codigo = new CodigoReserva();
-
-        if (tren == null){
-            // tren.algo
-            /// se necesita la clase de busqueda
-        } // se asegura de que el usuario si realice la busqueda
+    public Compra_Billetes(Tren tren) {
         this.tren = tren;
-
-        this.codigo = codigo.getCodigo();
+        this.asientos = new boolean[100][4]; // false = libre por defecto
+        this.codigo = codigoAleatorio();
+        AsientosTren();
     }
 
-    private void asientos(){
+    private void AsientosTren() {
+        if (this.tren != null && this.tren.getAsientos() != null) {
+            int total = this.tren.getAsientos().size();
+            int indice = 0;
+
+            for (int i = 0; i < asientos.length && indice < total; i++) {
+                for (int j = 0; j < asientos[i].length && indice < total; j++) {
+                    Asiento a = this.tren.getAsientos().get(indice);
+                    if (a != null && !a.getDispo()) {
+                        this.asientos[i][j] = true;
+                    }
+                    indice++;
+                }
+            }
+        }
+    }
+
+    public Reserva iniciarCompra(Pasajero pasajero, Reserva gestorReservas, RenfeSystem sistema) {
         Scanner sc = new Scanner(System.in);
-        int aux1 = 0, aux2 = 0;
 
-        System.out.println("Cantidad de asientos que desea: ");
-        while (aux1 < 1){
-            int cantAsientos = sc.nextInt();
+        if (this.tren == null) {
+            System.err.println("Error: No se ha seleccionado ningún tren válido.");
+            return null;
+        }
 
-            if (cantAsientos > 0 && cantAsientos <= asientos.length){
+        AsientosTren();
+        int libres = contarAsientosLibres();
+        int cantAsientos = 0;
+        boolean valido = false;
 
-                for (int i = 0; i < asientos.length; i++){
-                    for (int j = 0; j < asientos[i].length; j++){
-                        if (asientos[i][j] == false){
-                            aux2++;
-                        }
-                    }
-                }
+        if (libres == 0) {
+            System.out.println("Lo sentimos, no quedan asientos disponibles en este tren.");
+            return null;
+        }
 
-                if (cantAsientos > aux2 ){
-                    System.out.println("No hay tantos asientos libres.");
+        while (!valido) {
+            System.out.print("Cantidad de asientos que desea (Disponibles: " + libres + "): ");
+            if (sc.hasNextInt()) {
+                cantAsientos = sc.nextInt();
+                if (cantAsientos > 0 && cantAsientos <= libres) {
+                    valido = true;
                 } else {
-                    System.out.println("Se le asignara de forma automatica los primeros asientos disponibles.");
-                    for (int i = 0; i < asientos.length; i++){
-                        //controlador para asignar las sillas
-                        controladorAsientos(cantAsientos);
-
-                    }
+                    System.out.println("Cantidad no válida o no hay tantos asientos libres.");
                 }
-                aux1++;
+            } else {
+                System.out.println("Por favor, introduce un número válido.");
+                sc.next();
             }
         }
 
+        System.out.println("Se le asignarán de forma automática los primeros asientos disponibles:");
+        String[] asientosAsignados = controladorAsientos(cantAsientos);
+
+        Recorrido rec = this.tren.getRecorrido();
+        String salida = "Origen";
+        String llegada = "Destino";
+        double precioBase = 25.0;
+        int duracionMinutos = 120;
+
+        if (rec != null) {
+            if (rec.getEstacionIni() != null) {
+                salida = rec.getEstacionIni().getNombre();
+            }
+            if (rec.getEstacionFin() != null) {
+                llegada = rec.getEstacionFin().getNombre();
+            }
+            precioBase = rec.getPrecio();
+            duracionMinutos = rec.getTiempo();
+        }
+
+        LocalDate fechaViaje = this.tren.getFecha();
+        if (fechaViaje == null) {
+            fechaViaje = LocalDate.of(2026, 1, 1);
+        }
+
+        LocalTime horaSalida = this.tren.getHoraSalida();
+        if (horaSalida == null) {
+            horaSalida = LocalTime.of(0, 0);
+        }
+        LocalTime horaLlegada = horaSalida.plusMinutes(duracionMinutos);
+
+        this.reserva = new Reserva(pasajero, this.tren, salida, llegada, fechaViaje, horaSalida, horaLlegada);
+        this.codigo = this.reserva.getCOD();
+
+        for (int i = 0; i < asientosAsignados.length; i++) {
+            String codAsiento = asientosAsignados[i];
+            this.reserva.anadirAsiento(codAsiento, precioBase);
+            ocuparEnListaTren(codAsiento, precioBase);
+        }
+
+        if (pasajero != null) {
+            pasajero.anadirReserva(this.reserva);
+        }
+        if (gestorReservas != null) {
+            gestorReservas.registrarReserva(this.reserva);
+        }
+        if (sistema != null) {
+            sistema.addReserve(this.reserva);
+        }
+
+        System.out.println("Compra realizada con éxito. Código de reserva: " + this.codigo);
+        return this.reserva;
     }
 
+    private void ocuparEnListaTren(String codAsiento, double precioBase) {
+        if (this.tren == null || this.tren.getAsientos() == null) {
+            return;
+        }
 
-    private void controladorAsientos(int cantidad){
-        int aux = 0;
+        boolean encontrado = false;
+        for (int i = 0; i < this.tren.getAsientos().size(); i++) {
+            Asiento a = this.tren.getAsientos().get(i);
+            if (a != null && a.getModelo() != null && a.getModelo().equalsIgnoreCase(codAsiento)) {
+                a.ocuparAsiento();
+                encontrado = true;
+            }
+        }
 
-        /// si solo se solicita un asiento, se le asignara el primer asiento libre que se encuentre
-        if (cantidad == 1){
-            for (int i = 0; i < asientos.length; i++){
-                for (int j = 0; j < asientos[i].length; j++){
+        if (!encontrado) {
+            Asiento nuevo = new Asiento(codAsiento, precioBase);
+            nuevo.ocuparAsiento();
+            this.tren.getAsientos().add(nuevo);
+        }
+    }
 
-                    if (asientos[i][j] == true) {
-                        asientos[i][j] = false;
-                        /// de momento se adignara en el array generico del tren, si el asiento estara ocupado
-                        /// o si no lo esta meediante el true y false
-                        System.out.println("Asiento asignado: " + asientos[i]);
-                    }
+    public void comprarAsientos() {
+        iniciarCompra(null, null, null);
+    }
+
+    private int contarAsientosLibres() {
+        int contador = 0;
+        for (int i = 0; i < asientos.length; i++) {
+            for (int j = 0; j < asientos[i].length; j++) {
+                if (!asientos[i][j]) {
+                    contador++;
                 }
             }
+        }
+        return contador;
+    }
 
-        } else if (cantidad%2 == 0){
-            for (int i = 0; i < asientos.length; i++){
-                for (int j = 0; j < asientos[i].length; j++) {
+    private String[] controladorAsientos(int cantidad) {
+        String[] asignados = new String[cantidad];
+        char[] letras = {'A', 'B', 'C', 'D'};
+        int asignadosCount = 0;
 
-                    if (asientos[i][j] == true && (i % 2 == 0 || aux > 0)) {
-                        asientos[i][j] = false;
-                        /// de momento se adignara en el array generico del tren, si el asiento estara ocupado
-                        /// o si no lo esta meediante el true y false
-                        System.out.println("Asiento asignado: " + asientos[i][j]);
-                        aux++;
-                    }
-                    if (asientos[i][j] == false) {
-                        // en el caso de que en la siguiente linea la ocupe alguien se reinicia el auxiliar
-                        // ya que si hay mas pesronas se asignara una linea para las siguientes dos personas
-                        aux = 0;
-                    }
-                }
-            }
-        } else {
-            for (int i = 0; i < asientos.length; i++){
-                for (int j = 0; j < asientos[i].length; j++) {
+        // Si es par, buscamos primero asientos pares de la misma fila
+        if (cantidad % 2 == 0) {
+            for (int i = 0; i < asientos.length && asignadosCount < cantidad; i++) {
+                for (int j = 0; j < asientos[i].length - 1 && asignadosCount < cantidad; j++) {
+                    if (!asientos[i][j] && !asientos[i][j + 1]) {
+                        asientos[i][j] = true;
+                        asientos[i][j + 1] = true;
 
-                    if (asientos[i][j] == true) {
-                        asientos[i][j]= false;
-                        /// de momento se adignara en el array generico del tren, si el asiento estara ocupado
-                        /// o si no lo esta meediante el true y false
-                        System.out.println("Asiento asignado: " + asientos[i]);
-                        aux++;
-                    }
-                    if (asientos[i][j] == false) {
-                        // en el caso de que en la siguiente linea la ocupe alguien se reinicia el auxiliar
-                        // ya que si hay mas pesronas se asignara una linea para las siguientes dos personas
-                        aux = 0;
+                        String pos1 = (i + 1) + "" + letras[j];
+                        String pos2 = (i + 1) + "" + letras[j + 1];
+
+                        asignados[asignadosCount] = pos1;
+                        asignadosCount++;
+                        asignados[asignadosCount] = pos2;
+                        asignadosCount++;
+
+                        System.out.println("Asiento asignado: " + pos1);
+                        System.out.println("Asiento asignado: " + pos2);
+
+                        j++;
                     }
                 }
             }
         }
+
+        // Si es impar, o quedaron pares sueltos, asignamos los primeros libres
+        for (int i = 0; i < asientos.length && asignadosCount < cantidad; i++) {
+            for (int j = 0; j < asientos[i].length && asignadosCount < cantidad; j++) {
+                if (!asientos[i][j]) {
+                    asientos[i][j] = true;
+                    String pos = (i + 1) + "" + letras[j];
+                    asignados[asignadosCount] = pos;
+                    asignadosCount++;
+                    System.out.println("Asiento asignado: " + pos);
+                }
+            }
+        }
+
+        return asignados;
     }
 
+    private String codigoAleatorio() {
+        String caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        String codigoGen = "";
+        for (int i = 0; i < 8; i++) {
+            int num = (int) (Math.random() * caracteres.length());
+            codigoGen += caracteres.charAt(num);
+        }
+        return codigoGen;
+    }
 
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public Reserva getReserva() {
+        return reserva;
+    }
+
+    public Tren getTren() {
+        return tren;
+    }
 }
